@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API: проверка инстанса</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #ffffff;
+      color: #222222;
+    }
+
+    /* Общий контейнер: две колонки рядом */
+    .page {
+      display: flex;
+      gap: 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Левая колонка: поля и кнопки */
+    .left {
+      width: 380px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Правая колонка: ответ */
+    .right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #999999;
+      border-radius: 4px;
+    }
+
+    input:focus {
+      outline: 2px solid #3a7bd5;
+      outline-offset: 1px;
+    }
+
+    .buttons {
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    button {
+      width: 100%;
+      padding: 24px 12px;
+      font-size: 16px;
+      background: #fafafa;
+      border: 1px solid #cccccc;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #eeeeee;
+    }
+
+    button:active {
+      background: #e2e2e2;
+    }
+
+    /* Блок "поля + кнопка" для отправки сообщений */
+    .group {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .group button {
+      margin-top: 8px;
+    }
+
+    .answer-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    .answer-box {
+      margin: 0;
+      min-height: 420px;
+      padding: 14px 16px;
+      border: 1px solid #999999;
+      border-radius: 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 15px;
+      white-space: pre-wrap;   /* сохраняет переносы и отступы */
+      word-break: break-all;
+      overflow: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+
+    <!-- ЛЕВАЯ ЧАСТЬ -->
+    <div class="left">
+      <input type="text" id="idInstance" placeholder="idInstance">
+      <input type="text" id="apiTokenInstance" placeholder="ApiTokenInstance">
+
+      <div class="buttons">
+        <button id="btnGetSettings">getSettings</button>
+        <button id="btnGetStateInstance">getStateInstance</button>
+      </div>
+
+      <!-- Отправка сообщения -->
+      <div class="group">
+        <input type="text" id="phoneMessage" placeholder="Номер телефона (например, 87001280807)">
+        <input type="text" id="messageText" placeholder="Сообщение">
+        <button id="btnSendMessage">sendMessage</button>
+      </div>
+
+      <!-- Отправка файла по ссылке -->
+      <div class="group">
+        <input type="text" id="fileUrl" placeholder="Ссылка на файл (например, https://site.com/horse.png)">
+        <input type="text" id="phoneFile" placeholder="Номер телефона (например, 87001280807)">
+        <button id="btnSendFileByUrl">sendFileByUrl</button>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ ЧАСТЬ -->
+    <div class="right">
+      <h2 class="answer-title">Ответ:</h2>
+      <pre class="answer-box" id="answer"></pre>
+    </div>
+
+  </div>
+
+  <script>
+    // Находим элементы на странице по их id
+    const idInstanceInput = document.getElementById("idInstance");
+    const apiTokenInput = document.getElementById("apiTokenInstance");
+    const answerBox = document.getElementById("answer");
+
+    // Вывод текста в блок ответа
+    function showAnswer(text) {
+      answerBox.textContent = text;
+    }
+
+    // Адрес API (одинаковый для всех запросов)
+    const apiUrl = "https://7201.api.green-api.com";
+
+    // Нажатие на кнопку getSettings
+    document.getElementById("btnGetSettings").addEventListener("click", async function () {
+      const idInstance = idInstanceInput.value.trim();
+      const apiToken = apiTokenInput.value.trim();
+
+      // Проверяем, что оба поля заполнены
+      if (!idInstance || !apiToken) {
+        showAnswer("Заполните оба поля: idInstance и ApiTokenInstance");
+        return;
+      }
+
+      // Собираем адрес: {apiUrl}/waInstance{idInstance}/getSettings/{apiToken}
+      const url = apiUrl + "/waInstance" + idInstance + "/getSettings/" + apiToken;
+
+      showAnswer("Загрузка...");
+
+      try {
+        // GET-запрос (метод GET в fetch используется по умолчанию)
+        const response = await fetch(url);
+
+        // Превращаем ответ сервера из текста в объект
+        const data = await response.json();
+
+        // Показываем красиво отформатированный JSON (отступ 2 пробела)
+        showAnswer(JSON.stringify(data, null, 2));
+      } catch (error) {
+        // Сюда попадаем, если запрос не удался (нет интернета, ошибка и т.д.)
+        showAnswer("Ошибка запроса: " + error.message);
+      }
+    });
+
+    // Нажатие на кнопку getStateInstance
+    document.getElementById("btnGetStateInstance").addEventListener("click", async function () {
+      const idInstance = idInstanceInput.value.trim();
+      const apiToken = apiTokenInput.value.trim();
+
+      // Проверяем, что оба поля заполнены
+      if (!idInstance || !apiToken) {
+        showAnswer("Заполните оба поля: idInstance и ApiTokenInstance");
+        return;
+      }
+
+      // Собираем адрес: {apiUrl}/waInstance{idInstance}/getStateInstance/{apiToken}
+      const url = apiUrl + "/waInstance" + idInstance + "/getStateInstance/" + apiToken;
+
+      showAnswer("Загрузка...");
+ 
+      try {
+        // GET-запрос (метод GET в fetch используется по умолчанию)
+        const response = await fetch(url);
+
+        // Превращаем ответ сервера из текста в объект
+        const data = await response.json();
+
+        // Показываем красиво отформатированный JSON (отступ 2 пробела)
+        showAnswer(JSON.stringify(data, null, 2));
+      } catch (error) {
+        // Сюда попадаем, если запрос не удался (нет интернета, ошибка и т.д.)
+        showAnswer("Ошибка запроса: " + error.message);
+      }
+    });
+
+    // ---------- Общие функции для POST-запросов ----------
+
+    // Превращает номер телефона в chatId: оставляет только цифры и добавляет @c.us
+    // Например: "8 700 128-08-07" -> "87001280807@c.us"
+    function makeChatId(phone) {
+      const digits = phone.replace(/\D/g, "");
+      return digits ? digits + "@c.us" : "";
+    }
+
+    // Достаёт имя файла из ссылки: последняя часть после слэша
+    // Например: "https://site.com/img/horse.png" -> "horse.png"
+    function getFileName(fileUrl) {
+      let path = fileUrl;
+      try {
+        path = new URL(fileUrl).pathname;   // отбрасывает домен и ?параметры
+      } catch (error) {
+        // если это не полная ссылка, работаем с тем, что есть
+      }
+      const name = path.substring(path.lastIndexOf("/") + 1);
+      try {
+        return decodeURIComponent(name);
+      } catch (error) {
+        return name;
+      }
+    }
+
+    // Отправляет POST-запрос к методу API и показывает ответ справа
+    // methodName: "sendMessage" или "sendFileByUrl"; body: данные запроса
+    async function sendPost(methodName, body) {
+      const idInstance = idInstanceInput.value.trim();
+      const apiToken = apiTokenInput.value.trim();
+
+      if (!idInstance || !apiToken) {
+        showAnswer("Заполните оба поля: idInstance и ApiTokenInstance");
+        return;
+      }
+
+      // {apiUrl}/waInstance{idInstance}/{methodName}/{apiToken}
+      const url = apiUrl + "/waInstance" + idInstance + "/" + methodName + "/" + apiToken;
+
+      showAnswer("Загрузка...");
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)   // превращаем объект в текст JSON
+        });
+
+        const data = await response.json();
+        showAnswer(JSON.stringify(data, null, 2));
+      } catch (error) {
+        showAnswer("Ошибка запроса: " + error.message);
+      }
+    }
+
+    // ---------- Кнопка sendMessage ----------
+    document.getElementById("btnSendMessage").addEventListener("click", function () {
+      const chatId = makeChatId(document.getElementById("phoneMessage").value);
+      const message = document.getElementById("messageText").value;
+
+      if (!chatId || !message.trim()) {
+        showAnswer("Заполните номер телефона и сообщение");
+        return;
+      }
+
+      sendPost("sendMessage", {
+        chatId: chatId,
+        message: message
+      });
+    });
+
+    // ---------- Кнопка sendFileByUrl ----------
+    document.getElementById("btnSendFileByUrl").addEventListener("click", function () {
+      const urlFile = document.getElementById("fileUrl").value.trim();
+      const chatId = makeChatId(document.getElementById("phoneFile").value);
+
+      if (!urlFile || !chatId) {
+        showAnswer("Заполните ссылку на файл и номер телефона");
+        return;
+      }
+
+      const fileName = getFileName(urlFile);
+
+      if (!fileName) {
+        showAnswer("Не удалось определить имя файла из ссылки");
+        return;
+      }
+
+      sendPost("sendFileByUrl", {
+        chatId: chatId,
+        urlFile: urlFile,
+        fileName: fileName
+      });
+    });
+  </script>
+</body>
+</html>
